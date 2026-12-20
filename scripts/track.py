@@ -135,7 +135,7 @@ def main() -> None:
     args = ap.parse_args()
 
     path = ROOT / "sources.json"
-    doc = json.loads(path.read_text())
+    doc = json.loads(path.read_text(encoding="utf-8"))
     changed = False
 
     for name, spec in doc["distros"].items():
@@ -172,13 +172,16 @@ def main() -> None:
                 release["upstream"]["url"] = url
                 release["upstream"]["sha256"] = digest
                 # Alpine and Ubuntu name the release in the file; Rocky's
-                # version is the release and the build date is only in the
-                # name.
-                if name != "rocky":
-                    release["version"] = version
+                # version is the release before the build-date suffix.
+                release["version"] = (
+                    version.split("-", 1)[0] if name == "rocky" else version
+                )
 
     if changed and args.write:
-        path.write_text(json.dumps(doc, indent=2) + "\n")
+        path.write_text(
+            json.dumps(doc, indent=2, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
         log("\nsources.json updated")
     sys.exit(0)
 
